@@ -1,5 +1,7 @@
 # Model Benchmarking Platform
 
+*Built at Takeda as a Machine Learning Pipeline Development Intern (Summer 2026).*
+
 A platform for benchmarking the ML models that predict 3D protein complex
 structures, specifically antibody-antigen complexes. A researcher uploads a
 folder of predictions from any model, and the platform scores each one against
@@ -11,8 +13,8 @@ What used to be a manual chore of scoring one model at a time on the command
 line is now self-service: upload, walk away, and check the leaderboard. It runs
 in production.
 
-> **Public overview.** Built during a machine learning pipeline development
-> internship. Company names, internal hostnames, bucket names, git remotes, and
+> **Public overview.** Built during my Machine Learning Pipeline Development
+> internship at Takeda. Company names, internal hostnames, bucket names, git remotes, and
 > SSO details have been removed. The scientific domain (antibody/antigen
 > structure prediction) and the model and metric names below are all public
 > research. No proprietary targets, sequences, or datasets are referenced.
