@@ -148,7 +148,10 @@ so differences in residue numbering between predicted and native structures do
 not matter. Each entry is scored inside a safe wrapper, so one bad entry becomes
 an error row rather than aborting a run over thousands of combinations. Scoring
 runs in parallel with `ProcessPoolExecutor`, using processes rather than threads
-because the parser and aligner are GIL-bound and not thread-safe.
+because the parser and aligner are GIL-bound and not thread-safe. The work is
+embarrassingly parallel per (entry, model, seed), and measures about 3.7x on 8
+cores. It is not 8x because each entry pays subprocess startup and file staging
+before any parallel work begins, and the serial fraction is real.
 
 Metrics computed:
 
@@ -201,18 +204,25 @@ update instantly when you toggle.
 
 ---
 
-## Why it matters
+## Tradeoffs
 
-The main engineering result is that the platform got more general without a pile
-of new code. It started as an antibody-specific tool full of hardcoded
-assumptions and became a problem-type-agnostic system driven by one schema and
-declarative metadata. A new prediction model, or even a new scientific problem
-type, flows through the store, API, and UI with no read-side or frontend edits,
-because the scorer is the single source of truth and everything downstream reads
-from it.
+Every choice above cost something. The ones worth naming:
 
-It also shows a preference for the simple, correct tool over the heavy one: a
-production job queue on nothing more than a Postgres status column and
-`SKIP LOCKED`, with no broker to run. The correctness safeguards (cross-model
-invariant checks, per-entry error isolation, score-then-classify) are what keep a
-fully automated, unattended pipeline trustworthy on messy real-world data.
+**Postgres as the queue costs throughput.** Workers poll rather than being
+pushed to, and every claim is a write against the same table, so latency is
+seconds rather than milliseconds and there is a ceiling on how many workers this
+design supports. For a research tool where a single run takes minutes, that buys
+the team one less service to operate, which is the right trade here. A real
+broker is the upgrade path if the workload ever outgrows it.
+
+**Metadata-driven generality costs traceability.** Onboarding a model or a
+problem type needs no code, but the scorer's declared metadata is now a contract
+the database, API, and UI all depend on. A mistake in that metadata surfaces as a
+wrong column or a bad sort order on the leaderboard rather than a stack trace,
+which is a harder class of bug to notice and a harder one to locate.
+
+**Sequence-based chain matching costs CPU.** Aligning every predicted chain
+against every native one is meaningfully slower than trusting a fixed chain
+order, and it is part of why the parallel speedup lands at 3.7x rather than
+higher. It was worth paying: the fixed-order assumption was the thing silently
+producing wrong numbers in the first place.
